@@ -1,0 +1,69 @@
+id: spy_sensing_energy
+label: Energy sense
+category: '[Spy]'
+
+templates:
+  imports: from gnuradio import spy
+  make: spy.sensing_energy(${fft_size}, ${samp_rate}, ${nf_est}, ${noise_floor}, ${num_channels}, ${threshold}, ${occup_percent})
+
+parameters:
+- id: fft_size
+  label: FFT size
+  dtype: int
+  default: '1024'
+- id: samp_rate
+  label: Sampling rate
+  dtype: float
+  default: '1000000'
+- id: nf_est
+  label: Auto-tune Noise Floor
+  dtype: enum
+  default: 'False'
+  options: ['True', 'False']
+  option_labels: ['Yes', 'No']
+- id: noise_floor
+  label: Manual Noise floor
+  dtype: float
+  default: '-100'
+  hide: ${ ('part' if nf_est == 'True' else 'none') }
+- id: num_channels
+  label: Channel number
+  dtype: int
+  default: '8'
+- id: threshold
+  label: Threshold(dB)
+  dtype: float
+  default: '10'
+- id: occup_percent
+  label: Occupancy percentage(%)
+  dtype: int
+  default: '20'
+
+inputs:
+- label: in
+  domain: stream
+  dtype: complex
+
+outputs:
+- id: out
+  domain: message
+
+asserts:
+- ${ occup_percent > 0 and occup_percent <= 100 }
+- ${ threshold >= 0 }
+- ${ num_channels > 0 and num_channels <= fft_size }
+- ${ samp_rate > 1000 }
+- ${ fft_size > 0 and fft_size % 2 == 0 }
+
+documentation: |-
+  Energy-detection spectrum sensing.
+
+  Computes a flat-top windowed PSD of every FFT-size input samples, splits the band into
+  "Channel number" equal channels and publishes a float vector on the "out" message port:
+  1 for each channel where more than "Occupancy percentage" of its bins exceed the noise
+  floor plus "Threshold", 0 otherwise.
+
+  With "Auto-tune Noise Floor" the noise floor is estimated per bin from the first 100 ms
+  of input; otherwise "Manual Noise floor" (dB) is used.
+
+file_format: 1

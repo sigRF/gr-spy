@@ -1,0 +1,47 @@
+id: spy_sensing_eigen
+label: Eigenvalue sense
+category: '[Spy]'
+
+templates:
+  imports: from gnuradio import spy
+  make: spy.sensing_eigen(${fft_size}, ${samp_rate}, ${nf_est}, ${noise_floor})
+
+parameters:
+- id: fft_size
+  label: FFT size
+  dtype: int
+  default: '1024'
+- id: samp_rate
+  label: Sampling rate
+  dtype: float
+  default: '1000000'
+- id: nf_est
+  label: Auto-tune Noise Floor
+  dtype: enum
+  default: 'False'
+  options: ['True', 'False']
+  option_labels: ['Yes', 'No']
+- id: noise_floor
+  label: Manual Noise floor
+  dtype: float
+  default: '-100'
+
+inputs:
+- label: in
+  domain: stream
+  dtype: complex
+
+outputs:
+- id: out
+  domain: message
+  optional: true
+
+asserts:
+- ${ samp_rate > 1000 }
+- ${ fft_size > 0 and fft_size % 2 == 0 }
+
+documentation: |-
+  Eigenvalue-based spectrum sensing. Work in progress: it consumes its input
+  but does not publish any decisions yet.
+
+file_format: 1
