@@ -1,95 +1,73 @@
 /* -*- c++ -*- */
-/* 
- * Copyright 2017 <+YOU OR YOUR COMPANY+>.
- * 
- * This is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 3, or (at your option)
- * any later version.
- * 
- * This software is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- * 
- * You should have received a copy of the GNU General Public License
- * along with this software; see the file COPYING.  If not, write to
- * the Free Software Foundation, Inc., 51 Franklin Street,
- * Boston, MA 02110-1301, USA.
+/*
+ * Copyright 2017 gr-spy authors.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 #ifndef INCLUDED_SPY_SENSING_ENERGY_IMPL_H
 #define INCLUDED_SPY_SENSING_ENERGY_IMPL_H
 
-#include <spy/sensing_energy.h>
+#include "sensing_mode.h"
 #include <gnuradio/fft/fft.h>
-#include <volk/volk.h>
-#include <math.h>
+#include <gnuradio/spy/sensing_energy.h>
+#include <volk/volk_alloc.hh>
 
-namespace gr
+namespace gr {
+namespace spy {
+
+class sensing_energy_impl : public sensing_energy
 {
-  namespace spy
-  {
+private:
+    const size_t d_fft_size;
+    const size_t d_num_channels;
+    const size_t d_subs_per_channel;
+    const double d_samp_rate;
+    const bool d_nf_est;
+    const float d_occup_percent;
+    const float d_noise_floor;
+    const double d_sec_per_fft;
+    const float d_threshold;
 
-    class sensing_energy_impl : public sensing_energy
-    {
-    private:
-      size_t d_fft_size;
-      size_t d_num_channels;
-      size_t d_fft_queue;
-      size_t d_fft_cnt;
-      size_t d_subs_per_channel;
+    size_t d_fft_queue;
+    size_t d_fft_cnt;
+    size_t d_cycles_nf_left;
+    sensing_mode d_mode;
 
-      double d_samp_rate;
+    fft::fft_complex_fwd d_fft;
 
-      bool d_nf_est;
+    volk::vector<gr_complex> d_fftshift;
+    volk::vector<float> d_psd;
+    volk::vector<float> d_flat_top_win;
+    volk::vector<float> d_noise_floor_vec_db;
+    volk::vector<float> d_channel_stats;
 
-      fft::fft_complex *d_fft;
+    const pmt::pmt_t d_out_port;
 
-      gr_complex *d_fftshift;
-      gr_complex *d_fft_in;
+    void sense_and_decide(const gr_complex* in);
+    void refresh_nf(const gr_complex* in);
+    void message_print(const float* vector, size_t vector_size);
+    void set_nf(float val);
+    void calculate_psd(const gr_complex* in);
+    void add_to_nf(float val);
 
-      float *d_psd;
-      float *d_flat_top_win;
-      float *d_noise_floor_vec_db;
-      float *d_channel_stats;
+public:
+    sensing_energy_impl(size_t fft_size,
+                        double samp_rate,
+                        bool nf_est,
+                        float noise_floor,
+                        int num_channels,
+                        float threshold,
+                        uint8_t occup_percent);
+    ~sensing_energy_impl() override;
 
-      uint8_t d_mode;
-      float d_occup_percent;
+    // Where all the action really happens
+    int work(int noutput_items,
+             gr_vector_const_void_star& input_items,
+             gr_vector_void_star& output_items) override;
+};
 
-      float d_noise_floor;
-      float d_sec_per_fft;
-      float d_threshold;
-
-      size_t d_cycles_nf_left;
-
-      void
-      sense_and_decide (const gr_complex *in);
-      void
-      refresh_nf (const gr_complex *in);
-      void
-      message_print (float *vector, int vector_size);
-      void
-      set_nf (float val);
-      void
-      calculate_psd (const gr_complex *in);
-      void
-      add_to_nf (float val);
-
-    public:
-      sensing_energy_impl (size_t fft_size, double samp_rate, bool nf_est,
-			   float noise_floor, int num_channels, float threshold,
-			   uint8_t occup_percent);
-      ~sensing_energy_impl ();
-
-      // Where all the action really happens
-      int
-      work (int noutput_items, gr_vector_const_void_star &input_items,
-	    gr_vector_void_star &output_items);
-    };
-
-  } // namespace spy
+} // namespace spy
 } // namespace gr
 
 #endif /* INCLUDED_SPY_SENSING_ENERGY_IMPL_H */
-
